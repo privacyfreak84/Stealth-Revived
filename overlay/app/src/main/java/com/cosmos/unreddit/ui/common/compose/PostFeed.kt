@@ -5,6 +5,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -99,6 +101,7 @@ fun PostFeed(
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = listPadding(),
     header: (LazyListScope.() -> Unit)? = null,
+    nsfwFilter: NsfwFilter = NsfwFilter.ALL,
 ) {
     var menuPost by remember { mutableStateOf<PostEntity?>(null) }
     val callbacks = rememberPostCallbacks(viewModel) { menuPost = it }
@@ -122,10 +125,14 @@ fun PostFeed(
         LazyColumn(
             state = listState,
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            // No spacedBy: posts hidden by the NSFW filter stay in the list as empty items
+            // (so Paging keeps loading past them) and must not add gaps. Cards pad themselves.
             modifier = Modifier.fillMaxSize(),
         ) {
-            header?.invoke(this)
+            header?.let {
+                it.invoke(this)
+                item(contentType = "gap") { Spacer(Modifier.height(10.dp)) }
+            }
             when (val refresh = posts.loadState.refresh) {
                 is LoadState.Loading -> if (posts.itemCount == 0) item { LoadingRow(Modifier.padding(top = 96.dp)) }
                 is LoadState.Error -> if (posts.itemCount == 0) item {
@@ -143,11 +150,22 @@ fun PostFeed(
                 // Stable per-post keys keep scroll position and skip work when pages load;
                 // rememberPostItems drops the duplicates Reddit returns across pages.
                 key = { index -> posts.peek(index)?.id ?: "placeholder-$index" },
-                contentType = { "post" },
+                contentType = { index ->
+                    if (posts.peek(index)?.let { nsfwFilter.allows(it.isOver18) } == false) "hidden" else "post"
+                },
             ) { index ->
+                // Reading posts[index] for hidden items too keeps Paging fetching more pages.
                 posts[index]?.let { post ->
-                    PostCard(post, preferences, callbacks, Modifier.animateItem())
+                    if (nsfwFilter.allows(post.isOver18)) {
+                        PostCard(post, preferences, callbacks, Modifier.animateItem().padding(bottom = 10.dp))
+                    }
                 }
+            }
+            if (nsfwFilter != NsfwFilter.ALL && posts.itemCount > 0 &&
+                posts.loadState.append.endOfPaginationReached &&
+                posts.itemSnapshotList.none { it != null && nsfwFilter.allows(it.isOver18) }
+            ) {
+                item { EmptyState(message = stringResource(R.string.nsfw_filter_empty)) }
             }
             when (posts.loadState.append) {
                 is LoadState.Loading -> item { LoadingRow() }

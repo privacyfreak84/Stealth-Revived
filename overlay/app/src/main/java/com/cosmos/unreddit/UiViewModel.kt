@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -21,6 +22,9 @@ class UiViewModel @Inject constructor(
 ) : ViewModel() {
     val policyDisclaimerShown: Flow<Boolean> =
         preferencesRepository.getPolicyDisclaimerShown(false).distinctUntilChanged()
+
+    val showNsfw: Flow<Boolean> =
+        preferencesRepository.getContentPreferences().map { it.showNsfw }.distinctUntilChanged()
 
     private val _navigationVisibility = MutableStateFlow(true)
     val navigationVisibility: StateFlow<Boolean> = _navigationVisibility

@@ -104,6 +104,8 @@ fun SortSheet(
     current: Sorting,
     context: SortContext,
     onDismiss: () -> Unit,
+    nsfwFilter: NsfwFilter? = null,
+    onNsfwFilter: (NsfwFilter) -> Unit = {},
     onSort: (Sorting) -> Unit,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -161,6 +163,57 @@ fun SortSheet(
                     }
                 }
             }
+            if (nsfwFilter != null) {
+                Text(
+                    stringResource(R.string.nsfw_filter_title),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
+                )
+                NsfwFilterButtons(nsfwFilter, onNsfwFilter)
+            }
+        }
+    }
+}
+
+/** All / Hide NSFW / NSFW only as one connected button group. */
+@Composable
+fun NsfwFilterButtons(current: NsfwFilter, onSelect: (NsfwFilter) -> Unit) {
+    var selected by remember(current) { mutableStateOf(current) }
+    val filters = NsfwFilter.entries
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        filters.forEachIndexed { index, filter ->
+            ToggleButton(
+                checked = selected == filter,
+                onCheckedChange = {
+                    selected = filter
+                    onSelect(filter)
+                },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    filters.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(filter.label), maxLines = 1) }
+        }
+    }
+}
+
+/** The NSFW filter on its own, for lists that have no sort (community and people search). */
+@Composable
+fun NsfwFilterSheet(current: NsfwFilter, onDismiss: () -> Unit, onSelect: (NsfwFilter) -> Unit) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
+            Text(
+                stringResource(R.string.nsfw_filter_title),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+            NsfwFilterButtons(current, onSelect)
         }
     }
 }

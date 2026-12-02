@@ -50,4 +50,11 @@
     <string name="search_empty_hint">Search posts, communities and people</string>
     <string name="empty_saved">Nothing saved yet</string>
     <string name="user_karma">%1$s karma</string>
+    <string name="nsfw_filter_title">NSFW</string>
+    <string name="nsfw_filter_all">All</string>
+    <string name="nsfw_filter_hide">Hide NSFW</string>
+    <string name="nsfw_filter_only">NSFW only</string>
+    <string name="nsfw_filter_hide_short">No NSFW</string>
+    <string name="nsfw_filter_only_short">NSFW only</string>
+    <string name="nsfw_filter_empty">Nothing here matches the NSFW filter</string>
 </resources>

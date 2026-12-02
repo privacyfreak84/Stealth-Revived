@@ -74,6 +74,10 @@ import com.cosmos.unreddit.ui.common.compose.Tag
 import com.cosmos.unreddit.ui.common.compose.sortingLabel
 import com.cosmos.unreddit.ui.navigation.Routes
 import com.cosmos.unreddit.ui.postlist.DefaultContentPreferences
+import com.cosmos.unreddit.ui.common.compose.LocalShowNsfw
+import com.cosmos.unreddit.ui.common.compose.NsfwFilter
+import com.cosmos.unreddit.ui.common.compose.rememberNsfwFilter
+import com.cosmos.unreddit.ui.common.compose.subtitleSuffix
 
 @Composable
 fun SubredditScreen(name: String, onBack: () -> Unit, viewModel: SubredditViewModel = hiltViewModel()) {
@@ -89,6 +93,9 @@ fun SubredditScreen(name: String, onBack: () -> Unit, viewModel: SubredditViewMo
     val posts = rememberPostItems(viewModel.postDataFlow)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var showSort by rememberSaveable { mutableStateOf(false) }
+    val showNsfw = LocalShowNsfw.current
+    var nsfwFilterChoice by rememberNsfwFilter()
+    val nsfwFilter = if (showNsfw) nsfwFilterChoice else NsfwFilter.ALL
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val info = (about as? Resource.Success)?.data
 
@@ -103,7 +110,7 @@ fun SubredditScreen(name: String, onBack: () -> Unit, viewModel: SubredditViewMo
                         info?.let {
                             "${it.getSubscribersCount()} ${stringResource(R.string.subreddit_subscribers).lowercase()} · " +
                                 "${it.getActiveUsers()} ${stringResource(R.string.subreddit_active_users).lowercase()}"
-                        } ?: sortingLabel(sorting)
+                        }.let { stats -> listOfNotNull(stats ?: sortingLabel(sorting), nsfwFilter.subtitleSuffix()).joinToString(" · ") }
                     )
                 },
                 navigationIcon = { BackButton(onBack) },
@@ -143,10 +150,11 @@ fun SubredditScreen(name: String, onBack: () -> Unit, viewModel: SubredditViewMo
                     SubredditHeader(name, info, subscribed, onToggle = viewModel::toggleSubscription)
                 }
             },
+            nsfwFilter = nsfwFilter,
         )
     }
 
-    if (showSort) SortSheet(sorting, SortContext.FEED, onDismiss = { showSort = false }, onSort = viewModel::setSorting)
+    if (showSort) SortSheet(sorting, SortContext.FEED, onDismiss = { showSort = false }, onSort = viewModel::setSorting, nsfwFilter = nsfwFilter.takeIf { showNsfw }, onNsfwFilter = { nsfwFilterChoice = it })
     if (showAbout && info != null) {
         ModalBottomSheet(onDismissRequest = { showAbout = false }, sheetState = rememberModalBottomSheetState(false)) {
             Column(
@@ -232,6 +240,9 @@ fun SubredditSearchScreen(name: String, onBack: () -> Unit, viewModel: Subreddit
     val preferences by viewModel.contentPreferences.collectAsStateWithLifecycle(DefaultContentPreferences)
     var text by rememberSaveable { mutableStateOf("") }
     var showSort by rememberSaveable { mutableStateOf(false) }
+    val showNsfw = LocalShowNsfw.current
+    var nsfwFilterChoice by rememberNsfwFilter()
+    val nsfwFilter = if (showNsfw) nsfwFilterChoice else NsfwFilter.ALL
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -267,8 +278,9 @@ fun SubredditSearchScreen(name: String, onBack: () -> Unit, viewModel: Subreddit
                 preferences = preferences,
                 viewModel = viewModel,
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                nsfwFilter = nsfwFilter,
             )
         }
     }
-    if (showSort) SortSheet(sorting, SortContext.SEARCH, onDismiss = { showSort = false }, onSort = viewModel::setSorting)
+    if (showSort) SortSheet(sorting, SortContext.SEARCH, onDismiss = { showSort = false }, onSort = viewModel::setSorting, nsfwFilter = nsfwFilter.takeIf { showNsfw }, onNsfwFilter = { nsfwFilterChoice = it })
 }

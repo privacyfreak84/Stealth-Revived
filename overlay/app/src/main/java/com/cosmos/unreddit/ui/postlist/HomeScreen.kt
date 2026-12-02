@@ -56,6 +56,10 @@ import com.cosmos.unreddit.ui.main.TopLevelDestination
 import com.cosmos.unreddit.ui.main.TopLevelReselect
 import com.cosmos.unreddit.ui.navigation.Routes
 import com.cosmos.unreddit.ui.profilemanager.ProfileManagerSheet
+import com.cosmos.unreddit.ui.common.compose.LocalShowNsfw
+import com.cosmos.unreddit.ui.common.compose.NsfwFilter
+import com.cosmos.unreddit.ui.common.compose.rememberNsfwFilter
+import com.cosmos.unreddit.ui.common.compose.subtitleSuffix
 
 val DefaultContentPreferences = ContentPreferences(
     showNsfw = false, showNsfwPreview = false, showSpoilerPreview = false
@@ -75,6 +79,9 @@ fun HomeScreen(viewModel: PostListViewModel = hiltViewModel()) {
     val listState = rememberLazyListState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var showSort by rememberSaveable { mutableStateOf(false) }
+    val showNsfw = LocalShowNsfw.current
+    var nsfwFilterChoice by rememberNsfwFilter()
+    val nsfwFilter = if (showNsfw) nsfwFilterChoice else NsfwFilter.ALL
     var showProfiles by rememberSaveable { mutableStateOf(false) }
     var showManager by rememberSaveable { mutableStateOf(false) }
 
@@ -96,7 +103,7 @@ fun HomeScreen(viewModel: PostListViewModel = hiltViewModel()) {
                 },
                 subtitle = {
                     Text(
-                        listOfNotNull(profile?.name, sortingLabel(sorting)).joinToString(" · "),
+                        listOfNotNull(profile?.name, sortingLabel(sorting), nsfwFilter.subtitleSuffix()).joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
                     )
                 },
@@ -126,11 +133,12 @@ fun HomeScreen(viewModel: PostListViewModel = hiltViewModel()) {
             listState = listState,
             contentPadding = listPadding(),
             modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+            nsfwFilter = nsfwFilter,
         )
     }
 
     if (showSort) {
-        SortSheet(sorting, SortContext.FEED, onDismiss = { showSort = false }, onSort = viewModel::setSorting)
+        SortSheet(sorting, SortContext.FEED, onDismiss = { showSort = false }, onSort = viewModel::setSorting, nsfwFilter = nsfwFilter.takeIf { showNsfw }, onNsfwFilter = { nsfwFilterChoice = it })
     }
     if (showProfiles) {
         ProfileSwitcherSheet(

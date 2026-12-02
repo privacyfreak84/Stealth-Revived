@@ -53,6 +53,7 @@ import com.cosmos.unreddit.ui.backup.BackupScreen
 import com.cosmos.unreddit.ui.common.compose.LinkActions
 import com.cosmos.unreddit.ui.common.compose.LinkRedirectDialog
 import com.cosmos.unreddit.ui.common.compose.LocalLinkActions
+import com.cosmos.unreddit.ui.common.compose.LocalShowNsfw
 import com.cosmos.unreddit.ui.mediaviewer.MediaViewerScreen
 import com.cosmos.unreddit.ui.navigation.NavHandoff
 import com.cosmos.unreddit.ui.navigation.Routes
@@ -111,9 +112,11 @@ fun StealthApp(onColorSchemeChanged: () -> Unit) {
 
     PolicySnackbar(uiViewModel, snackbarHost) { showPolicy = true }
 
+    val showNsfw by uiViewModel.showNsfw.collectAsStateWithLifecycle(initialValue = false)
     CompositionLocalProvider(
         LocalLinkActions provides links,
         LocalBottomBarPadding provides bottomPadding,
+        LocalShowNsfw provides showNsfw,
     ) {
         Box(Modifier.fillMaxSize().nestedScroll(scrollConnection)) {
             NavHost(

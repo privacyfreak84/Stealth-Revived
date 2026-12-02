@@ -65,6 +65,10 @@ import com.cosmos.unreddit.ui.common.compose.listPadding
 import com.cosmos.unreddit.ui.common.compose.sortingLabel
 import com.cosmos.unreddit.ui.postlist.DefaultContentPreferences
 import com.cosmos.unreddit.ui.profile.SavedCommentCard
+import com.cosmos.unreddit.ui.common.compose.LocalShowNsfw
+import com.cosmos.unreddit.ui.common.compose.NsfwFilter
+import com.cosmos.unreddit.ui.common.compose.rememberNsfwFilter
+import com.cosmos.unreddit.ui.common.compose.subtitleSuffix
 
 @Composable
 fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hiltViewModel()) {
@@ -78,6 +82,9 @@ fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hilt
     val preferences by viewModel.contentPreferences.collectAsStateWithLifecycle(DefaultContentPreferences)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var showSort by rememberSaveable { mutableStateOf(false) }
+    val showNsfw = LocalShowNsfw.current
+    var nsfwFilterChoice by rememberNsfwFilter()
+    val nsfwFilter = if (showNsfw) nsfwFilterChoice else NsfwFilter.ALL
     var commentMenu by remember { mutableStateOf<Comment.CommentEntity?>(null) }
     val info = (about as? Resource.Success)?.data
 
@@ -87,7 +94,7 @@ fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hilt
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text("u/$name", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                subtitle = { Text(sortingLabel(sorting)) },
+                subtitle = { Text(listOfNotNull(sortingLabel(sorting), nsfwFilter.subtitleSuffix()).joinToString(" · ")) },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
                     IconButton(onClick = { showSort = true }, shapes = IconButtonDefaults.shapes()) {
@@ -147,6 +154,7 @@ fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hilt
                 viewModel = viewModel,
                 modifier = modifier,
                 header = header,
+                nsfwFilter = nsfwFilter,
             )
         } else {
             val comments = viewModel.commentDataFlow.collectAsLazyPagingItems()
@@ -173,7 +181,7 @@ fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hilt
         }
     }
 
-    if (showSort) SortSheet(sorting, SortContext.USER, onDismiss = { showSort = false }, onSort = viewModel::setSorting)
+    if (showSort) SortSheet(sorting, SortContext.USER, onDismiss = { showSort = false }, onSort = viewModel::setSorting, nsfwFilter = nsfwFilter.takeIf { showNsfw }, onNsfwFilter = { nsfwFilterChoice = it })
     commentMenu?.let { comment ->
         CommentActionSheet(comment, onToggleSave = { viewModel.toggleSaveComment(comment) }, onDismiss = { commentMenu = null })
     }

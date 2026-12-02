@@ -65,6 +65,15 @@ import com.cosmos.unreddit.ui.common.compose.SortContext
 import com.cosmos.unreddit.ui.common.compose.SortSheet
 import com.cosmos.unreddit.ui.common.compose.listPadding
 import com.cosmos.unreddit.ui.postlist.DefaultContentPreferences
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.Box
+import com.cosmos.unreddit.ui.common.compose.LocalShowNsfw
+import com.cosmos.unreddit.ui.common.compose.NsfwFilter
+import com.cosmos.unreddit.ui.common.compose.NsfwFilterSheet
+import com.cosmos.unreddit.ui.common.compose.rememberNsfwFilter
 
 /** Pill-shaped search field used by the search screens. */
 @Composable
@@ -120,6 +129,10 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, viewModel: SearchView
     val preferences by viewModel.contentPreferences.collectAsStateWithLifecycle(DefaultContentPreferences)
     var tab by rememberSaveable { mutableStateOf(SearchTab.POSTS) }
     var showSort by rememberSaveable { mutableStateOf(false) }
+    var showFilter by rememberSaveable { mutableStateOf(false) }
+    val showNsfw = LocalShowNsfw.current
+    var nsfwFilterChoice by rememberNsfwFilter()
+    val nsfwFilter = if (showNsfw) nsfwFilterChoice else NsfwFilter.ALL
 
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotBlank() && viewModel.query.value.isBlank()) viewModel.setQuery(initialQuery)
@@ -142,6 +155,14 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, viewModel: SearchView
                     if (tab == SearchTab.POSTS) {
                         IconButton(onClick = { showSort = true }, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_title))
+                        }
+                    } else if (showNsfw) {
+                        // Communities and people have no sort; the NSFW filter gets its own button.
+                        val active = nsfwFilter != NsfwFilter.ALL
+                        IconButton(onClick = { showFilter = true }, shapes = IconButtonDefaults.shapes()) {
+                            BadgedBox(badge = { if (active) Badge() }) {
+                                Icon(Icons.Rounded.FilterList, stringResource(R.string.nsfw_filter_title))
+                            }
                         }
                     }
                 }
@@ -177,32 +198,51 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, viewModel: SearchView
                 preferences = preferences,
                 viewModel = viewModel,
                 modifier = modifier,
+                nsfwFilter = nsfwFilter,
             )
             SearchTab.SUBREDDITS -> {
                 val items = viewModel.subredditDataFlow.collectAsLazyPagingItems()
-                PagedList(items, modifier) { index, subreddit -> SubredditRow(subreddit, index, items.itemCount) }
+                PagedList(items, modifier, nsfwFilter, isNsfw = { it.over18 }) { position, count, subreddit ->
+                    SubredditRow(subreddit, position, count)
+                }
             }
             SearchTab.USERS -> {
                 val items = viewModel.userDataFlow.collectAsLazyPagingItems()
-                PagedList(items, modifier) { index, user -> UserRow(user, index, items.itemCount) }
+                PagedList(items, modifier, nsfwFilter, isNsfw = { it.over18 }) { position, count, user ->
+                    UserRow(user, position, count)
+                }
             }
         }
     }
 
-    if (showSort) SortSheet(sorting, SortContext.SEARCH, onDismiss = { showSort = false }, onSort = viewModel::setSorting)
+    if (showSort) SortSheet(
+        sorting, SortContext.SEARCH, onDismiss = { showSort = false }, onSort = viewModel::setSorting,
+        nsfwFilter = nsfwFilter.takeIf { showNsfw }, onNsfwFilter = { nsfwFilterChoice = it },
+    )
+    if (showFilter) NsfwFilterSheet(nsfwFilter, onDismiss = { showFilter = false }, onSelect = { nsfwFilterChoice = it })
 }
 
 @Composable
 private fun <T : Any> PagedList(
     items: LazyPagingItems<T>,
     modifier: Modifier,
-    row: @Composable (Int, T) -> Unit,
+    filter: NsfwFilter,
+    isNsfw: (T) -> Boolean,
+    row: @Composable (position: Int, count: Int, item: T) -> Unit,
 ) {
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = listPadding(),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-    ) {
+    // Rows hidden by the filter stay in the list as empty items so Paging keeps loading;
+    // shown rows get their segmented-list position among the shown rows only.
+    val shown by remember(items, filter) {
+        derivedStateOf {
+            var next = 0
+            val snapshot = items.itemSnapshotList
+            IntArray(snapshot.size) { index ->
+                val item = snapshot[index]
+                if (item != null && filter.allows(isNsfw(item))) next++ else -1
+            } to next
+        }
+    }
+    LazyColumn(modifier = modifier, contentPadding = listPadding()) {
         when (val refresh = items.loadState.refresh) {
             is LoadState.Loading -> item { LoadingRow(Modifier.padding(top = 64.dp)) }
             is LoadState.Error -> item {
@@ -210,7 +250,20 @@ private fun <T : Any> PagedList(
             }
             is LoadState.NotLoading -> if (items.itemCount == 0) item { EmptyState() }
         }
-        items(items.itemCount) { index -> items[index]?.let { row(index, it) } }
+        items(items.itemCount) { index ->
+            items[index]?.let { item ->
+                val (positions, count) = shown
+                val position = positions.getOrElse(index) { -1 }
+                if (position >= 0) {
+                    Box(Modifier.padding(bottom = ListItemDefaults.SegmentedGap)) { row(position, count, item) }
+                }
+            }
+        }
+        if (filter != NsfwFilter.ALL && items.itemCount > 0 && shown.second == 0 &&
+            items.loadState.append.endOfPaginationReached
+        ) {
+            item { EmptyState(message = stringResource(R.string.nsfw_filter_empty)) }
+        }
         if (items.loadState.append is LoadState.Loading) item { LoadingRow() }
     }
 }
