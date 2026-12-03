@@ -15,6 +15,37 @@ class SearchPostDataSourceTest {
     }
 
     @Test
+    fun `round robins posts across communities before applying the cap`() {
+        val actual = SearchPostDataSource.interleaveCommunityResults(
+            communityResults = listOf(
+                listOf("naked-1", "naked-2", "naked-3"),
+                listOf("get-naked-1", "get-naked-2"),
+                listOf("wild-girls-1", "wild-girls-2"),
+            ),
+            limit = 5,
+        )
+
+        assertEquals(
+            listOf("naked-1", "get-naked-1", "wild-girls-1", "naked-2", "get-naked-2"),
+            actual,
+        )
+    }
+
+    @Test
+    fun `interleave respects the global limit and skips empty communities`() {
+        val actual = SearchPostDataSource.interleaveCommunityResults(
+            communityResults = listOf(
+                listOf("first-1", "first-2", "first-3"),
+                emptyList(),
+                listOf("third-1", "third-2"),
+            ),
+            limit = 3,
+        )
+
+        assertEquals(listOf("first-1", "third-1", "first-2"), actual)
+    }
+
+    @Test
     fun `supplemental ids skip existing and duplicate posts and respect cap`() {
         val actual = SearchPostDataSource.uniqueSupplementalPostIds(
             existingIds = setOf("t3_existing"),
