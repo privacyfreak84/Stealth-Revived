@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.FilterList
@@ -42,6 +41,7 @@ import com.cosmos.unreddit.ui.common.compose.EmptyState
 import com.cosmos.unreddit.ui.common.compose.LocalLinkActions
 import com.cosmos.unreddit.ui.common.compose.ShapedAvatar
 import com.cosmos.unreddit.ui.common.compose.listPadding
+import com.cosmos.unreddit.ui.common.compose.rememberPersistentLazyListState
 import com.cosmos.unreddit.ui.main.LocalBottomBarPadding
 import com.cosmos.unreddit.ui.main.TopLevelDestination
 import com.cosmos.unreddit.ui.main.TopLevelReselect
@@ -53,7 +53,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel = hiltViewModel()) {
     val subscriptions by viewModel.filteredSubscriptions.collectAsStateWithLifecycle(initialValue = null)
     var query by rememberSaveable { mutableStateOf("") }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val listState = rememberLazyListState()
+    val listState = rememberPersistentLazyListState("subscriptions:list")
     val expandedFab by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
     LaunchedEffect(query) { viewModel.setSearchQuery(query) }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.ChatBubble
@@ -59,6 +58,7 @@ import com.cosmos.unreddit.ui.common.compose.ShapedAvatar
 import com.cosmos.unreddit.ui.common.compose.listPadding
 import com.cosmos.unreddit.ui.common.compose.relativeTime
 import com.cosmos.unreddit.ui.common.compose.rememberPostCallbacks
+import com.cosmos.unreddit.ui.common.compose.rememberPersistentLazyListState
 import com.cosmos.unreddit.ui.main.TopLevelDestination
 import com.cosmos.unreddit.ui.main.TopLevelReselect
 import com.cosmos.unreddit.ui.postlist.DefaultContentPreferences
@@ -76,7 +76,7 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
     var commentMenu by remember { mutableStateOf<Comment.CommentEntity?>(null) }
     val callbacks = rememberPostCallbacks(viewModel) { postMenu = it }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val listState = rememberLazyListState()
+    val listState = rememberPersistentLazyListState("profile:saved-items")
 
     LaunchedEffect(Unit) {
         TopLevelReselect.events.collect { if (it == TopLevelDestination.PROFILE) listState.animateScrollToItem(0) }
