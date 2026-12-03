@@ -101,7 +101,7 @@ fun PostFeed(
     contentPadding: PaddingValues = listPadding(),
     header: (LazyListScope.() -> Unit)? = null,
     nsfwFilter: NsfwFilter = NsfwFilter.ALL,
-    scrollKey: String = "post-feed",
+    scrollKey: String,
 ) {
     var menuPost by remember { mutableStateOf<PostEntity?>(null) }
     val callbacks = rememberPostCallbacks(viewModel) { menuPost = it }
