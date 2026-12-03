@@ -156,6 +156,7 @@ fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hilt
                 modifier = modifier,
                 header = header,
                 nsfwFilter = nsfwFilter,
+                scrollKey = "user:posts:${name.lowercase()}",
             )
         } else {
             val comments = viewModel.commentDataFlow.collectAsLazyPagingItems()
