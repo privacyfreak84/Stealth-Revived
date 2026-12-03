@@ -82,7 +82,6 @@ class SearchPostDataSource(
                 }.flatMap { listing -> listing.data.children }
                     .filterIsInstance<PostChild>()
                     .distinctBy { it.data.name }
-                    .take(MAX_NSFW_POSTS)
             }
         } catch (e: CancellationException) {
             throw e
