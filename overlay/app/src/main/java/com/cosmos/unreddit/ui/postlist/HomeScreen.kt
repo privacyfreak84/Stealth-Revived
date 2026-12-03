@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -48,6 +47,7 @@ import com.cosmos.unreddit.data.model.preferences.ContentPreferences
 import com.cosmos.unreddit.ui.common.compose.rememberPostItems
 import com.cosmos.unreddit.ui.common.compose.LocalLinkActions
 import com.cosmos.unreddit.ui.common.compose.PostFeed
+import com.cosmos.unreddit.ui.common.compose.rememberPersistentLazyListState
 import com.cosmos.unreddit.ui.common.compose.SortContext
 import com.cosmos.unreddit.ui.common.compose.SortSheet
 import com.cosmos.unreddit.ui.common.compose.listPadding
@@ -76,7 +76,7 @@ fun HomeScreen(viewModel: PostListViewModel = hiltViewModel()) {
     val sorting by viewModel.sorting.collectAsStateWithLifecycle()
     val profile by viewModel.currentProfile.collectAsStateWithLifecycle(initialValue = null)
     val profiles by viewModel.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
-    val listState = rememberLazyListState()
+    val listState = rememberPersistentLazyListState("home:posts")
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var showSort by rememberSaveable { mutableStateOf(false) }
     val showNsfw = LocalShowNsfw.current
