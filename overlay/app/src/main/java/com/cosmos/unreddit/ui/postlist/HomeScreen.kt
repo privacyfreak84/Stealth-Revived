@@ -137,6 +137,7 @@ fun HomeScreen(viewModel: PostListViewModel = hiltViewModel()) {
             preferences = preferences,
             viewModel = viewModel,
             listState = listState,
+            scrollKey = "home:posts",
             contentPadding = listPadding(),
             modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
             nsfwFilter = nsfwFilter,
