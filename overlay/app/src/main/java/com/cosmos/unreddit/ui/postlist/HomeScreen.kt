@@ -88,7 +88,13 @@ fun HomeScreen(viewModel: PostListViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) {
         TopLevelReselect.events.collect { if (it == TopLevelDestination.HOME) listState.animateScrollToItem(0) }
     }
-    LaunchedEffect(sorting) { listState.scrollToItem(0) }
+    var lastHandledSorting by remember { mutableStateOf(sorting) }
+    LaunchedEffect(sorting) {
+        if (sorting != lastHandledSorting) {
+            listState.scrollToItem(0)
+            lastHandledSorting = sorting
+        }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
