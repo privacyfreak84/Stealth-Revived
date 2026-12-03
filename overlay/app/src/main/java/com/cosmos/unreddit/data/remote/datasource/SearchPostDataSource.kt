@@ -73,15 +73,27 @@ class SearchPostDataSource(
             if (matchingSubreddits.isEmpty()) {
                 emptyList()
             } else {
-                coroutineScope {
+                val postsByCommunity = coroutineScope {
                     matchingSubreddits.map { subreddit ->
                         async {
-                            source.getSubreddit(subreddit, sorting.generalSorting, sorting.timeSorting)
+                            try {
+                                source.getSubreddit(
+                                    subreddit,
+                                    sorting.generalSorting,
+                                    sorting.timeSorting,
+                                ).data.children
+                                    .filterIsInstance<PostChild>()
+                                    .distinctBy { it.data.name }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                // One unavailable community must not discard the other feeds.
+                                emptyList()
+                            }
                         }
                     }.awaitAll()
-                }.flatMap { listing -> listing.data.children }
-                    .filterIsInstance<PostChild>()
-                    .distinctBy { it.data.name }
+                }
+                interleaveCommunityResults(postsByCommunity, MAX_NSFW_POSTS)
             }
         } catch (e: CancellationException) {
             throw e
@@ -91,11 +103,38 @@ class SearchPostDataSource(
         }
 
     internal companion object {
-        private const val MAX_NSFW_SUBREDDITS = 3
+        private const val MAX_NSFW_SUBREDDITS = 10
         private const val MAX_NSFW_POSTS = 25
 
         internal fun shouldSupplementNsfw(includeNsfw: Boolean, after: String?): Boolean =
             includeNsfw && after == null
+
+        /**
+         * Mixes each community's feed into the shared result window before a global cap is
+         * applied. Flattening feeds first lets the first community consume every available
+         * slot (its feed already contains a full page), starving all later communities.
+         */
+        internal fun <T> interleaveCommunityResults(
+            communityResults: List<List<T>>,
+            limit: Int,
+        ): List<T> {
+            if (limit <= 0 || communityResults.isEmpty()) return emptyList()
+
+            val mixed = ArrayList<T>(limit)
+            var depth = 0
+            while (mixed.size < limit) {
+                var foundAtDepth = false
+                for (community in communityResults) {
+                    val item = community.getOrNull(depth) ?: continue
+                    mixed += item
+                    foundAtDepth = true
+                    if (mixed.size == limit) break
+                }
+                if (!foundAtDepth) break
+                depth++
+            }
+            return mixed
+        }
 
         internal fun uniqueSupplementalPostIds(
             existingIds: Set<String>,
