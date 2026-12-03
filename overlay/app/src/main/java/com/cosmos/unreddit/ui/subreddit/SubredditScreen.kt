@@ -151,6 +151,7 @@ fun SubredditScreen(name: String, onBack: () -> Unit, viewModel: SubredditViewMo
                 }
             },
             nsfwFilter = nsfwFilter,
+            scrollKey = "subreddit:${name.lowercase()}",
         )
     }
 
@@ -279,6 +280,7 @@ fun SubredditSearchScreen(name: String, onBack: () -> Unit, viewModel: Subreddit
                 viewModel = viewModel,
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
                 nsfwFilter = nsfwFilter,
+                scrollKey = "subreddit-search:${name.lowercase()}:$query",
             )
         }
     }
