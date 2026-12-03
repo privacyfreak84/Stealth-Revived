@@ -28,7 +28,7 @@ class SearchPostDataSource(
 
     override suspend fun getResponse(query: String, sorting: Sorting, after: String?): Listing {
         val posts = source.searchPost(query, sorting.generalSorting, sorting.timeSorting, after)
-        if (!includeNsfw || after != null) return posts
+        if (!shouldSupplementNsfw(includeNsfw, after)) return posts
 
         val additionalNsfwPosts = fetchNsfwPosts(query, sorting)
         if (additionalNsfwPosts.isEmpty()) return posts
@@ -37,13 +37,16 @@ class SearchPostDataSource(
             .filterIsInstance<PostChild>()
             .mapTo(HashSet()) { it.data.name }
 
-        val mergedChildren = buildList {
-            addAll(posts.data.children)
-            additionalNsfwPosts.forEach { post ->
-                if (existingIds.add(post.data.name)) add(post)
-            }
+        val acceptedIds = uniqueSupplementalPostIds(
+            existingIds,
+            additionalNsfwPosts.map { it.data.name },
+            MAX_NSFW_POSTS,
+        ).toMutableSet()
+        if (acceptedIds.isEmpty()) return posts
+
+        val mergedChildren = posts.data.children + additionalNsfwPosts.filter { post ->
+            acceptedIds.remove(post.data.name)
         }
-        if (mergedChildren.size == posts.data.children.size) return posts
 
         return Listing(
             posts.kind,
@@ -88,8 +91,24 @@ class SearchPostDataSource(
             emptyList()
         }
 
-    private companion object {
+    internal companion object {
         private const val MAX_NSFW_SUBREDDITS = 3
         private const val MAX_NSFW_POSTS = 25
+
+        internal fun shouldSupplementNsfw(includeNsfw: Boolean, after: String?): Boolean =
+            includeNsfw && after == null
+
+        internal fun uniqueSupplementalPostIds(
+            existingIds: Set<String>,
+            candidateIds: Iterable<String>,
+            limit: Int,
+        ): List<String> {
+            if (limit <= 0) return emptyList()
+            val seen = existingIds.toMutableSet()
+            return candidateIds.asSequence()
+                .filter { it.isNotBlank() && seen.add(it) }
+                .take(limit)
+                .toList()
+        }
     }
 }
