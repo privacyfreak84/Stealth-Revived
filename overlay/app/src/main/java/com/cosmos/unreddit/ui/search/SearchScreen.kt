@@ -54,6 +54,7 @@ import com.cosmos.unreddit.data.model.User
 import com.cosmos.unreddit.data.model.db.SubredditEntity
 import com.cosmos.unreddit.ui.common.compose.NsfwTag
 import com.cosmos.unreddit.ui.common.compose.rememberPostItems
+import com.cosmos.unreddit.ui.common.compose.rememberPersistentLazyListState
 import com.cosmos.unreddit.ui.common.compose.BackButton
 import com.cosmos.unreddit.ui.common.compose.EmptyState
 import com.cosmos.unreddit.ui.common.compose.ErrorState
@@ -199,16 +200,17 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, viewModel: SearchView
                 viewModel = viewModel,
                 modifier = modifier,
                 nsfwFilter = nsfwFilter,
+                scrollKey = "search:posts:$query",
             )
             SearchTab.SUBREDDITS -> {
                 val items = viewModel.subredditDataFlow.collectAsLazyPagingItems()
-                PagedList(items, modifier, nsfwFilter, isNsfw = { it.over18 }) { position, count, subreddit ->
+                PagedList(items, modifier, nsfwFilter, scrollKey = "search:subreddits:$query", isNsfw = { it.over18 }) { position, count, subreddit ->
                     SubredditRow(subreddit, position, count)
                 }
             }
             SearchTab.USERS -> {
                 val items = viewModel.userDataFlow.collectAsLazyPagingItems()
-                PagedList(items, modifier, nsfwFilter, isNsfw = { it.over18 }) { position, count, user ->
+                PagedList(items, modifier, nsfwFilter, scrollKey = "search:users:$query", isNsfw = { it.over18 }) { position, count, user ->
                     UserRow(user, position, count)
                 }
             }
@@ -227,6 +229,7 @@ private fun <T : Any> PagedList(
     items: LazyPagingItems<T>,
     modifier: Modifier,
     filter: NsfwFilter,
+    scrollKey: String,
     isNsfw: (T) -> Boolean,
     row: @Composable (position: Int, count: Int, item: T) -> Unit,
 ) {
@@ -242,7 +245,8 @@ private fun <T : Any> PagedList(
             } to next
         }
     }
-    LazyColumn(modifier = modifier, contentPadding = listPadding()) {
+    val listState = rememberPersistentLazyListState(scrollKey)
+    LazyColumn(state = listState, modifier = modifier, contentPadding = listPadding()) {
         when (val refresh = items.loadState.refresh) {
             is LoadState.Loading -> item { LoadingRow(Modifier.padding(top = 64.dp)) }
             is LoadState.Error -> item {
