@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
         setTheme(unredditApplication.appTheme)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        sharedRedditLink = intent.sharedRedditPostLink()
+        sharedRedditLink = intent.sharedRedditLink()
         setContent {
             @Suppress("UNUSED_EXPRESSION") themeRevision
             StealthTheme(
@@ -48,13 +48,13 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        sharedRedditLink = intent.sharedRedditPostLink()
+        sharedRedditLink = intent.sharedRedditLink()
     }
 
-    private fun Intent.sharedRedditPostLink(): String? {
+    private fun Intent.sharedRedditLink(): String? {
         if (action != Intent.ACTION_SEND || type != "text/plain") return null
         val sharedText = getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
         val link = RedditLinkRouter.extractRedditLink(sharedText) ?: return null
-        return link.takeIf { RedditLinkRouter.postRoute(it) != null }
+        return link.takeIf { RedditLinkRouter.route(it) != null }
     }
 }
