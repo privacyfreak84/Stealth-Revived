@@ -70,10 +70,32 @@ sealed interface MediaRequest {
 
 /** Maps Reddit web links onto in-app routes, or returns null when the app can't show them. */
 object RedditLinkRouter {
+    private val hosts = Regex("""^(.+\\.)?reddit\\.com$""")
+    private val redditLinkPattern = Regex(
+        """(?i)(?:https?://)?(?:[a-z0-9-]+\\.)*(?:reddit\\.com|redd\\.it)(?:/[^\\s<>"']*)?"""
+    )
+    private val bareRedditHost = Regex(
+        """(?i)^(?:[a-z0-9-]+\\.)*(?:reddit\\.com|redd\\.it)(?:[:/?#]|$)"""
+    )
+
+    /** Extracts a Reddit URL from text shared by a browser or pasted into search. */
+    fun extractRedditLink(text: String): String? =
+        redditLinkPattern.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+
+    /** Returns a route only when the URL identifies a Reddit post or comment. */
+    fun postRoute(link: String): String? =
+        route(link)?.takeIf { it.startsWith("post?") }
+
     private val hosts = Regex("""^(.+\.)?reddit\.com$""")
 
     fun route(link: String): String? {
-        val uri = runCatching { Uri.parse(link) }.getOrNull() ?: return null
+        val trimmed = link.trim()
+        val normalized = when {
+            trimmed.startsWith("//") -> "https:$trimmed"
+            bareRedditHost.containsMatchIn(trimmed) -> "https://$trimmed"
+            else -> trimmed
+        }
+        val uri = runCatching { Uri.parse(normalized) }.getOrNull() ?: return null
         val host = uri.host?.lowercase() ?: return relative(uri)
         val segments = uri.pathSegments.filter { it.isNotBlank() }
         if (host == "redd.it") {
