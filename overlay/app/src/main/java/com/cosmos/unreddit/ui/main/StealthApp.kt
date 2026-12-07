@@ -112,7 +112,7 @@ fun StealthApp(
 
     LaunchedEffect(sharedRedditLink) {
         val link = sharedRedditLink ?: return@LaunchedEffect
-        RedditLinkRouter.postRoute(link)?.let { route ->
+        RedditLinkRouter.route(link)?.let { route ->
             navController.navigate(route) { launchSingleTop = true }
         }
         onSharedLinkHandled()
