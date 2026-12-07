@@ -57,6 +57,7 @@ import com.cosmos.unreddit.ui.common.compose.LocalShowNsfw
 import com.cosmos.unreddit.ui.mediaviewer.MediaViewerScreen
 import com.cosmos.unreddit.ui.navigation.NavHandoff
 import com.cosmos.unreddit.ui.navigation.Routes
+import com.cosmos.unreddit.ui.navigation.RedditLinkRouter
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialog
 import com.cosmos.unreddit.ui.postdetails.PostDetailsScreen
 import com.cosmos.unreddit.ui.postlist.HomeScreen
@@ -79,7 +80,11 @@ private val NavigationBarHeight = 64.dp
 
 /** Root of the app: navigation graph, Expressive bottom bar, and global snackbars. */
 @Composable
-fun StealthApp(onColorSchemeChanged: () -> Unit) {
+fun StealthApp(
+    onColorSchemeChanged: () -> Unit,
+    sharedRedditLink: String? = null,
+    onSharedLinkHandled: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val links = remember(navController) { LinkActions(context, navController) }
@@ -104,6 +109,14 @@ fun StealthApp(onColorSchemeChanged: () -> Unit) {
         }
     }
     LaunchedEffect(destination?.route) { barScrolledAway = false }
+
+    LaunchedEffect(sharedRedditLink) {
+        val link = sharedRedditLink ?: return@LaunchedEffect
+        RedditLinkRouter.route(link)?.let { route ->
+            navController.navigate(route) { launchSingleTop = true }
+        }
+        onSharedLinkHandled()
+    }
 
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomPadding = if (topLevel) NavigationBarHeight + navInset else navInset

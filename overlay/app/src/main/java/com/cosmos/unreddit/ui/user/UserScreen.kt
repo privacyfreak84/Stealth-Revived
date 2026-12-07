@@ -52,6 +52,7 @@ import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.data.model.User
 import com.cosmos.unreddit.ui.common.compose.NsfwTag
 import com.cosmos.unreddit.ui.common.compose.rememberPostItems
+import com.cosmos.unreddit.ui.common.compose.rememberPersistentLazyListState
 import com.cosmos.unreddit.ui.common.compose.BackButton
 import com.cosmos.unreddit.ui.common.compose.CommentActionSheet
 import com.cosmos.unreddit.ui.common.compose.EmptyState
@@ -155,10 +156,13 @@ fun UserScreen(name: String, onBack: () -> Unit, viewModel: UserViewModel = hilt
                 modifier = modifier,
                 header = header,
                 nsfwFilter = nsfwFilter,
+                scrollKey = "user:posts:${name.lowercase()}",
             )
         } else {
             val comments = viewModel.commentDataFlow.collectAsLazyPagingItems()
+            val commentListState = rememberPersistentLazyListState("user:comments:${name.lowercase()}")
             LazyColumn(
+                state = commentListState,
                 modifier = modifier.fillMaxSize(),
                 contentPadding = listPadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
