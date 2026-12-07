@@ -70,12 +70,11 @@ sealed interface MediaRequest {
 
 /** Maps Reddit web links onto in-app routes, or returns null when the app can't show them. */
 object RedditLinkRouter {
-    private val hosts = Regex("""^(.+\\.)?reddit\\.com$""")
     private val redditLinkPattern = Regex(
-        """(?i)(?:https?://)?(?:[a-z0-9-]+\\.)*(?:reddit\\.com|redd\\.it)(?:/[^\\s<>"']*)?"""
+        """(?i)(?:https?://)?(?:[a-z0-9-]+\.)*(?:reddit\.com|redd\.it)(?:/[^\s<>"']*)?"""
     )
     private val bareRedditHost = Regex(
-        """(?i)^(?:[a-z0-9-]+\\.)*(?:reddit\\.com|redd\\.it)(?:[:/?#]|$)"""
+        """(?i)^(?:[a-z0-9-]+\.)*(?:reddit\.com|redd\.it)(?:[:/?#]|$)"""
     )
 
     /** Extracts a Reddit URL from text shared by a browser or pasted into search. */
