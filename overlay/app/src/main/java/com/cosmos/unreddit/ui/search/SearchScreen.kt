@@ -66,6 +66,7 @@ import com.cosmos.unreddit.ui.common.compose.SortContext
 import com.cosmos.unreddit.ui.common.compose.SortSheet
 import com.cosmos.unreddit.ui.common.compose.listPadding
 import com.cosmos.unreddit.ui.postlist.DefaultContentPreferences
+import com.cosmos.unreddit.ui.navigation.RedditLinkRouter
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material.icons.rounded.FilterList
@@ -124,6 +125,7 @@ private enum class SearchTab(val label: Int) {
 
 @Composable
 fun SearchScreen(initialQuery: String, onBack: () -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+    val links = LocalLinkActions.current
     var text by rememberSaveable { mutableStateOf(initialQuery) }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val sorting by viewModel.sorting.collectAsStateWithLifecycle()
@@ -148,7 +150,15 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, viewModel: SearchView
                     SearchField(
                         value = text,
                         onValueChange = { text = it },
-                        onSearch = { if (text.isNotBlank()) viewModel.setQuery(text.trim()) },
+                        onSearch = {
+                            val input = text.trim()
+                            if (input.isNotBlank()) {
+                                val postRoute = RedditLinkRouter.extractRedditLink(input)
+                                    ?.let(RedditLinkRouter::postRoute)
+                                if (postRoute != null) links.navigate(postRoute)
+                                else viewModel.setQuery(input)
+                            }
+                        },
                         placeholder = stringResource(R.string.search_hint),
                         autoFocus = initialQuery.isBlank(),
                         modifier = Modifier.weight(1f),
