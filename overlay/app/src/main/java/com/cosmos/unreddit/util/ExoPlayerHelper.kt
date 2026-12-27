@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.util
 
 import android.content.Context
+import android.webkit.WebSettings
 import com.google.android.exoplayer2.MediaItem
 import com.google.android.exoplayer2.database.StandaloneDatabaseProvider
 import com.google.android.exoplayer2.source.DefaultMediaSourceFactory
@@ -25,12 +26,15 @@ class ExoPlayerHelper(context: Context) {
     private val appContext = context.applicationContext
     private var released = false
 
+    private val mediaCache = acquire(appContext)
+    private val mediaUserAgent = WebSettings.getDefaultUserAgent(appContext)
+
     private val httpDataSourceFactory = DefaultHttpDataSource.Factory()
         .setAllowCrossProtocolRedirects(true)
-        .setUserAgent(LinkUtil.USER_AGENT)
+        .setUserAgent(mediaUserAgent)
 
     private val cacheDataSourceFactory = CacheDataSource.Factory()
-        .setCache(acquire(appContext))
+        .setCache(mediaCache)
         .setUpstreamDataSourceFactory(httpDataSourceFactory)
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
@@ -46,6 +50,28 @@ class ExoPlayerHelper(context: Context) {
 
     fun getMediaSource(mediaItem: MediaItem): MediaSource =
         defaultMediaSourceFactory.createMediaSource(mediaItem)
+
+    /**
+     * Creates a source with headers scoped to this media item. This keeps provider-specific
+     * headers from leaking into other pages in a swipeable gallery.
+     */
+    fun getMediaSource(
+        mediaItem: MediaItem,
+        requestProperties: Map<String, String>
+    ): MediaSource {
+        if (requestProperties.isEmpty()) return getMediaSource(mediaItem)
+
+        val upstreamFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setUserAgent(mediaUserAgent)
+            .setDefaultRequestProperties(requestProperties)
+        val sourceFactory = CacheDataSource.Factory()
+            .setCache(mediaCache)
+            .setUpstreamDataSourceFactory(upstreamFactory)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+
+        return DefaultMediaSourceFactory(sourceFactory).createMediaSource(mediaItem)
+    }
 
     /** Releases this helper's hold on the shared cache. Safe to call more than once. */
     fun release() {
