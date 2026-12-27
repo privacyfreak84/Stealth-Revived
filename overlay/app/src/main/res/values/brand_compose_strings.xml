@@ -57,4 +57,22 @@
     <string name="nsfw_filter_hide_short">No NSFW</string>
     <string name="nsfw_filter_only_short">NSFW only</string>
     <string name="nsfw_filter_empty">Nothing here matches the NSFW filter</string>
+
+    <string name="media_playback_title">Playback</string>
+    <string name="media_playback_summary">Fine-tune how videos look and behave.</string>
+    <string name="media_playback_speed">Playback speed</string>
+    <string name="media_loop_title">Loop video</string>
+    <string name="media_loop_summary">Restart automatically when the video ends.</string>
+    <string name="media_fill_screen_title">Fill screen</string>
+    <string name="media_fill_screen_summary">Crop the edges to fill the display.</string>
+    <string name="media_keep_screen_on_title">Keep screen on</string>
+    <string name="media_keep_screen_on_summary">Prevent the display from sleeping during playback.</string>
+    <string name="media_seek_interval">Double-tap seek interval</string>
+    <string name="media_seek_interval_value">%1$ds</string>
+    <string name="media_playback_error">Couldn\'t play this video</string>
+    <string name="media_playback_error_summary">Check your connection and try again.</string>
+    <string name="media_retry">Retry</string>
+    <string name="media_seek_backward">Seek backward</string>
+    <string name="media_seek_forward">Seek forward</string>
+    <string name="media_playback_options">Playback options</string>
 </resources>
