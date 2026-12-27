@@ -56,6 +56,9 @@ class MediaViewerViewModel
         MutableStateFlow(Resource.Loading())
     val media: StateFlow<Resource<List<GalleryMedia>>> = _media
 
+    private val _mediaRequestHeaders = MutableStateFlow<Map<String, String>>(emptyMap())
+    val mediaRequestHeaders: StateFlow<Map<String, String>> = _mediaRequestHeaders
+
     private val _selectedPage: MutableStateFlow<Int> = MutableStateFlow(0)
     val selectedPage: StateFlow<Int> = _selectedPage
 
@@ -75,6 +78,7 @@ class MediaViewerViewModel
 
     fun loadMedia(link: String, mediaType: MediaType, forceUpdate: Boolean = false) {
         if (_media.value !is Resource.Success || forceUpdate) {
+            _mediaRequestHeaders.value = emptyMap()
             viewModelScope.launch {
                 val httpsLink = withContext(defaultDispatcher) { link.https }
                 // A bad or unexpected link must show an error, not take the app down.
@@ -139,9 +143,10 @@ class MediaViewerViewModel
                     .catch {
                         catchError(it)
                     }
-                    .map {
-                        val videoUrl = it.gif.urls.hd.takeIf { url -> url.isNotBlank() }
-                            ?: it.gif.urls.sd.takeIf { url -> url.isNotBlank() }
+                    .map { result ->
+                        _mediaRequestHeaders.value = mapOf("Authorization" to result.authorization)
+                        val videoUrl = result.item.gif.urls.hd.takeIf { url -> url.isNotBlank() }
+                            ?: result.item.gif.urls.sd.takeIf { url -> url.isNotBlank() }
                             ?: throw IOException("RedGIFs returned no playable video URL")
                         GalleryMedia.singleton(Type.VIDEO, videoUrl)
                     }
