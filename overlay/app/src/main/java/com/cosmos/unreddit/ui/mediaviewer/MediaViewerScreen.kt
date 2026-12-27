@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -552,6 +553,7 @@ private fun VideoPage(
     var playbackError by remember(item.url) { mutableStateOf(false) }
     var audioFallbackAttempted by remember(item.url) { mutableStateOf(false) }
     var position by remember(item.url) { mutableLongStateOf(0L) }
+    var bufferedPosition by remember(item.url) { mutableLongStateOf(0L) }
     var duration by remember(item.url) { mutableLongStateOf(0L) }
     var scrubbing by remember(item.url) { mutableStateOf<Float?>(null) }
     var skipHint by remember(item.url) { mutableStateOf<Int?>(null) }
@@ -606,6 +608,7 @@ private fun VideoPage(
         while (active) {
             duration = player.duration.takeIf { it > 0L } ?: 0L
             if (scrubbing == null) position = player.currentPosition.coerceAtLeast(0L)
+            bufferedPosition = player.bufferedPosition.coerceAtLeast(0L)
             delay(180L)
         }
         if (!active) onPlaybackChanged(false)
@@ -736,6 +739,7 @@ private fun VideoPage(
             VideoControlPanel(
                 position = position,
                 duration = duration,
+                bufferedPosition = bufferedPosition,
                 muted = muted,
                 playbackSpeed = playbackSpeed,
                 isPlaying = isPlaying,
@@ -763,6 +767,7 @@ private fun VideoPage(
 private fun VideoControlPanel(
     position: Long,
     duration: Long,
+    bufferedPosition: Long,
     muted: Boolean,
     playbackSpeed: Float,
     isPlaying: Boolean,
@@ -813,18 +818,42 @@ private fun VideoControlPanel(
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
-            Slider(
-                value = fraction.coerceIn(0f, 1f),
-                onValueChange = { onScrubbingChanged(it) },
-                onValueChangeFinished = onScrubFinished,
-                enabled = duration > 0L,
-                modifier = Modifier.fillMaxWidth(),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.24f),
-                ),
-            )
+            val bufferedFraction = if (duration > 0L) {
+                (bufferedPosition.toFloat() / duration).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                        .height(4.dp)
+                        .background(Color.White.copy(alpha = 0.20f), CircleShape)
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth(bufferedFraction)
+                        .padding(start = 10.dp)
+                        .height(4.dp)
+                        .background(Color.White.copy(alpha = 0.42f), CircleShape)
+                )
+                Slider(
+                    value = fraction.coerceIn(0f, 1f),
+                    onValueChange = { onScrubbingChanged(it) },
+                    onValueChangeFinished = onScrubFinished,
+                    enabled = duration > 0L,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = Color.Transparent,
+                    ),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
