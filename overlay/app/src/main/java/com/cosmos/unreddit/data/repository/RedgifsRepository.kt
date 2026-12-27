@@ -15,27 +15,35 @@ class RedgifsRepository @Inject constructor(
     private val redgifsToken: RedgifsToken,
 ) {
 
-    fun getRedgifsGif(id: String): Flow<Item> = flow {
+    fun getRedgifsGif(id: String): Flow<RedgifsMediaResult> = flow {
         val customHeader = "https://www.redgifs.com/watch/$id"
 
+        var authorization = redgifsToken.getAuthorization()
         val item = try {
             redgifsApi.getGif(
                 redgifsToken.userAgent,
-                redgifsToken.getAuthorization(),
+                authorization,
                 customHeader,
                 id,
             )
         } catch (error: HttpException) {
             if (error.code() != 401) throw error
 
+            authorization = redgifsToken.getAuthorization(forceRefresh = true)
             redgifsApi.getGif(
                 redgifsToken.userAgent,
-                redgifsToken.getAuthorization(forceRefresh = true),
+                authorization,
                 customHeader,
                 id,
             )
         }
 
-        emit(item)
+        emit(RedgifsMediaResult(item, authorization))
     }
 }
+
+/** API response plus the temporary credential required by RedGIFs media delivery. */
+data class RedgifsMediaResult(
+    val item: Item,
+    val authorization: String,
+)
