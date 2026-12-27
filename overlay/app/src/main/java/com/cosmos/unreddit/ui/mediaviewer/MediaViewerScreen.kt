@@ -1,8 +1,13 @@
 package com.cosmos.unreddit.ui.mediaviewer
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,6 +71,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -126,6 +132,7 @@ fun MediaViewerScreen(
     var playbackSpeed by rememberSaveable { mutableFloatStateOf(1f) }
     var repeatVideo by rememberSaveable { mutableStateOf(true) }
     var fillScreen by rememberSaveable { mutableStateOf(false) }
+    var keepScreenAwake by rememberSaveable { mutableStateOf(false) }
     var seekInterval by rememberSaveable { mutableIntStateOf(DEFAULT_SEEK_INTERVAL_SECONDS) }
     var showPlaybackOptions by remember { mutableStateOf(false) }
 
@@ -135,6 +142,7 @@ fun MediaViewerScreen(
         playbackSpeed = 1f
         repeatVideo = true
         fillScreen = false
+        keepScreenAwake = false
         seekInterval = DEFAULT_SEEK_INTERVAL_SECONDS
         when (request) {
             is MediaRequest.Gallery -> {
@@ -153,6 +161,26 @@ fun MediaViewerScreen(
     val muted by viewModel.isVideoMuted.collectAsStateWithLifecycle(initialValue = true)
     val helper = remember { ExoPlayerHelper(context) }
     DisposableEffect(helper) { onDispose { helper.release() } }
+    val activityWindow = remember(context) { context.findActivityWindow() }
+    val wasKeepScreenOn = remember(activityWindow) {
+        activityWindow?.attributes?.flags?.and(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
+    }
+    DisposableEffect(activityWindow) {
+        onDispose {
+            if (wasKeepScreenOn) {
+                activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+    SideEffect {
+        if (keepScreenAwake && videoPlaying) {
+            activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
     BackHandler(onBack = onClose)
 
     StealthTheme(scheme = context.stealthApp.colorScheme, darkTheme = true) {
@@ -276,10 +304,12 @@ fun MediaViewerScreen(
                     playbackSpeed = playbackSpeed,
                     repeatVideo = repeatVideo,
                     fillScreen = fillScreen,
+                    keepScreenAwake = keepScreenAwake,
                     seekInterval = seekInterval,
                     onSpeedSelected = { playbackSpeed = it },
                     onRepeatChanged = { repeatVideo = it },
                     onFillScreenChanged = { fillScreen = it },
+                    onKeepScreenAwakeChanged = { keepScreenAwake = it },
                     onSeekIntervalChanged = { seekInterval = it },
                     onDismiss = { showPlaybackOptions = false },
                 )
@@ -481,6 +511,7 @@ private fun VideoPage(
     playbackSpeed: Float,
     repeatVideo: Boolean,
     fillScreen: Boolean,
+    keepScreenAwake: Boolean,
     seekInterval: Int,
     controlsVisible: Boolean,
     onTap: () -> Unit,
@@ -633,12 +664,12 @@ private fun VideoPage(
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (isBuffering && !playbackError) {
+        if (active && isBuffering && !playbackError) {
             ContainedLoadingIndicator(Modifier.align(Alignment.Center).size(52.dp))
         }
 
         AnimatedVisibility(
-            visible = playbackError,
+            visible = active && playbackError,
             enter = fadeIn(tween(160)),
             exit = fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.Center),
@@ -675,7 +706,7 @@ private fun VideoPage(
         }
 
         AnimatedVisibility(
-            visible = skipHint != null,
+            visible = active && skipHint != null,
             enter = fadeIn(tween(100)),
             exit = fadeOut(tween(180)),
             modifier = Modifier
@@ -702,7 +733,7 @@ private fun VideoPage(
             }
         }
 
-        if (controlsVisible && !playbackError) {
+        if (active && controlsVisible && !playbackError) {
             VideoControlPanel(
                 position = position,
                 duration = duration,
@@ -845,10 +876,12 @@ private fun PlaybackOptionsSheet(
     playbackSpeed: Float,
     repeatVideo: Boolean,
     fillScreen: Boolean,
+    keepScreenAwake: Boolean,
     seekInterval: Int,
     onSpeedSelected: (Float) -> Unit,
     onRepeatChanged: (Boolean) -> Unit,
     onFillScreenChanged: (Boolean) -> Unit,
+    onKeepScreenAwakeChanged: (Boolean) -> Unit,
     onSeekIntervalChanged: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -900,6 +933,12 @@ private fun PlaybackOptionsSheet(
                 summary = "Crop the edges to fill the display.",
                 checked = fillScreen,
                 onCheckedChange = onFillScreenChanged,
+            )
+            PlaybackSwitchRow(
+                title = "Keep screen on",
+                summary = "Prevent the display from sleeping during playback.",
+                checked = keepScreenAwake,
+                onCheckedChange = onKeepScreenAwakeChanged,
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -983,3 +1022,12 @@ internal fun formatDuration(millis: Long): String {
 private const val DEFAULT_SEEK_INTERVAL_SECONDS = 10
 private const val CONTROLS_AUTO_HIDE_MS = 3_200L
 private val CONTROL_SURFACE = Color(0xE61B1D24)
+
+private fun Context.findActivityWindow(): Window? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current.window
+        current = current.baseContext
+    }
+    return null
+}
