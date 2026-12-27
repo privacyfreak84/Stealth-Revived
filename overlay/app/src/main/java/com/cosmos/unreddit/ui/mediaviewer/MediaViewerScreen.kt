@@ -358,14 +358,27 @@ private fun VideoPage(
     onTap: () -> Unit,
 ) {
     val context = LocalContext.current
-    val player = remember(item.url) {
-        item.url.toHttpUrlOrNull()?.takeIf { it.host.contains("redgifs", true) }?.let { url ->
-            helper.setRequestProperties(url.queryParameterNames.associateWith { url.queryParameter(it) ?: "" })
+    val requestProperties = remember(item.url) {
+        val host = item.url.toHttpUrlOrNull()?.host.orEmpty()
+        if (host.endsWith("redgifs.com", ignoreCase = true)) {
+            mapOf(
+                "Referer" to "https://www.redgifs.com/",
+                "Origin" to "https://www.redgifs.com",
+            )
+        } else {
+            emptyMap()
         }
+    }
+    val player = remember(item.url) {
         ExoPlayer.Builder(context).setMediaSourceFactory(helper.defaultMediaSourceFactory).build().apply {
             val videoItem = helper.getMediaItem(item.url)
             if (item.sound != null) {
-                setMediaSource(MergingMediaSource(helper.getMediaSource(videoItem), helper.getMediaSource(item.sound)))
+                setMediaSource(
+                    MergingMediaSource(
+                        helper.getMediaSource(videoItem, requestProperties),
+                        helper.getMediaSource(item.sound)
+                    )
+                )
                 addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         // Reddit sometimes has no audio track; fall back to video only.
@@ -374,7 +387,7 @@ private fun VideoPage(
                     }
                 })
             } else {
-                setMediaSource(helper.getMediaSource(videoItem))
+                setMediaSource(helper.getMediaSource(videoItem, requestProperties))
             }
             repeatMode = Player.REPEAT_MODE_ALL
             prepare()
