@@ -680,12 +680,12 @@ private fun VideoPage(
                     modifier = Modifier.padding(20.dp),
                 ) {
                     Text(
-                        "Couldn't play this video",
+                        stringResource(R.string.media_playback_error),
                         color = Color.White,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        "Check your connection and try again.",
+                        stringResource(R.string.media_playback_error_summary),
                         color = Color.White.copy(alpha = 0.72f),
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -698,7 +698,7 @@ private fun VideoPage(
                             player.prepare()
                         }
                     ) {
-                        Text("Retry")
+                        Text(stringResource(R.string.media_retry))
                     }
                 }
             }
@@ -832,16 +832,16 @@ private fun VideoControlPanel(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onSkipBackward) {
-                        Icon(Icons.Rounded.FastRewind, "Seek backward", tint = Color.White)
+                        Icon(Icons.Rounded.FastRewind, stringResource(R.string.media_seek_backward), tint = Color.White)
                     }
                     FilledIconButton(onClick = onTogglePlayback) {
                         Icon(
                             if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            if (isPlaying) "Pause" else "Play",
+                            stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
                         )
                     }
                     IconButton(onClick = onSkipForward) {
-                        Icon(Icons.Rounded.FastForward, "Seek forward", tint = Color.White)
+                        Icon(Icons.Rounded.FastForward, stringResource(R.string.media_seek_forward), tint = Color.White)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -856,12 +856,12 @@ private fun VideoControlPanel(
                     IconButton(onClick = onMute) {
                         Icon(
                             if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                            if (muted) "Unmute" else "Mute",
+                            stringResource(if (muted) R.string.action_unmute else R.string.action_mute),
                             tint = Color.White,
                         )
                     }
                     IconButton(onClick = onOptions) {
-                        Icon(Icons.Rounded.MoreVert, "Playback options", tint = Color.White)
+                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.media_playback_options), tint = Color.White)
                     }
                 }
             }
@@ -895,16 +895,16 @@ private fun PlaybackOptionsSheet(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Playback", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.media_playback_title), style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Fine-tune how videos look and behave.",
+                    stringResource(R.string.media_playback_summary),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Playback speed", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.media_playback_speed), style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -922,20 +922,20 @@ private fun PlaybackOptionsSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             PlaybackSwitchRow(
-                title = "Loop video",
-                summary = "Restart automatically when the video ends.",
+                title = stringResource(R.string.media_loop_title),
+                summary = stringResource(R.string.media_loop_summary),
                 checked = repeatVideo,
                 onCheckedChange = onRepeatChanged,
             )
             PlaybackSwitchRow(
-                title = "Fill screen",
-                summary = "Crop the edges to fill the display.",
+                title = stringResource(R.string.media_fill_screen_title),
+                summary = stringResource(R.string.media_fill_screen_summary),
                 checked = fillScreen,
                 onCheckedChange = onFillScreenChanged,
             )
             PlaybackSwitchRow(
-                title = "Keep screen on",
-                summary = "Prevent the display from sleeping during playback.",
+                title = stringResource(R.string.media_keep_screen_on_title),
+                summary = stringResource(R.string.media_keep_screen_on_summary),
                 checked = keepScreenAwake,
                 onCheckedChange = onKeepScreenAwakeChanged,
             )
@@ -943,7 +943,7 @@ private fun PlaybackOptionsSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Double-tap seek interval", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.media_seek_interval), style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -952,7 +952,7 @@ private fun PlaybackOptionsSheet(
                         FilterChip(
                             selected = seekInterval == seconds,
                             onClick = { onSeekIntervalChanged(seconds) },
-                            label = { Text("${seconds}s") },
+                            label = { Text(stringResource(R.string.media_seek_interval_value, seconds)) },
                         )
                     }
                 }
