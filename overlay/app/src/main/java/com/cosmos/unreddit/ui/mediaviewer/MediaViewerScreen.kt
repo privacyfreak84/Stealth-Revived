@@ -511,7 +511,6 @@ private fun VideoPage(
     playbackSpeed: Float,
     repeatVideo: Boolean,
     fillScreen: Boolean,
-    keepScreenAwake: Boolean,
     seekInterval: Int,
     controlsVisible: Boolean,
     onTap: () -> Unit,
