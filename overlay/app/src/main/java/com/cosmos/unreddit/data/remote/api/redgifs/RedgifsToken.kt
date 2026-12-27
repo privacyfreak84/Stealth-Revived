@@ -4,7 +4,6 @@ import android.content.Context
 import android.webkit.WebSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,13 +21,17 @@ class RedgifsToken @Inject constructor(
         WebSettings.getDefaultUserAgent(context)
     }
 
-    suspend fun getAuthorization(forceRefresh: Boolean = false): String =
-        tokenMutex.withLock {
+    suspend fun getAuthorization(forceRefresh: Boolean = false): String {
+        tokenMutex.lock()
+        try {
             if (forceRefresh) token = null
 
             val value = token?.takeIf { it.isNotBlank() }
                 ?: redgifsApi.getTemporaryToken(userAgent).token.also { token = it }
 
-            "Bearer $value"
+            return "Bearer $value"
+        } finally {
+            tokenMutex.unlock()
         }
+    }
 }
