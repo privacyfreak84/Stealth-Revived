@@ -78,6 +78,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -558,12 +559,15 @@ private fun VideoPage(
     var scrubbing by remember(item.url) { mutableStateOf<Float?>(null) }
     var skipHint by remember(item.url) { mutableStateOf<Int?>(null) }
     var pageWidth by remember(item.url) { mutableIntStateOf(0) }
+    val currentActive by rememberUpdatedState(active)
+    val currentOnPlaybackChanged by rememberUpdatedState(onPlaybackChanged)
+    val currentPlaybackIntent by rememberUpdatedState(userWantsPlayback)
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
-                onPlaybackChanged(playing && active)
+                currentOnPlaybackChanged(playing && currentActive)
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -576,7 +580,7 @@ private fun VideoPage(
                     audioFallbackAttempted = true
                     player.setMediaSource(helper.getMediaSource(videoItem, requestProperties))
                     player.prepare()
-                    player.playWhenReady = active && userWantsPlayback
+                    player.playWhenReady = currentActive && currentPlaybackIntent
                 } else {
                     playbackError = true
                     userWantsPlayback = false
