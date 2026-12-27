@@ -589,7 +589,6 @@ private fun VideoPage(
             }
         }
         player.addListener(listener)
-        player.prepare()
         onDispose {
             player.removeListener(listener)
             player.release()
@@ -597,6 +596,9 @@ private fun VideoPage(
     }
 
     LaunchedEffect(active, userWantsPlayback) {
+        if (active && player.playbackState == Player.STATE_IDLE) {
+            player.prepare()
+        }
         player.playWhenReady = active && userWantsPlayback
     }
     LaunchedEffect(muted) {
