@@ -122,6 +122,7 @@ fun MediaViewerScreen(
         }
     }
     val media by viewModel.media.collectAsStateWithLifecycle()
+    val mediaRequestHeaders by viewModel.mediaRequestHeaders.collectAsStateWithLifecycle()
     val muted by viewModel.isVideoMuted.collectAsStateWithLifecycle(initialValue = true)
     var controlsVisible by remember { mutableStateOf(true) }
     // One video cache for the whole viewer; every video page shares it.
@@ -160,6 +161,7 @@ fun MediaViewerScreen(
                             GalleryMedia.Type.VIDEO -> VideoPage(
                                 item = item,
                                 helper = helper,
+                                requestHeaders = mediaRequestHeaders,
                                 active = page == pager.currentPage,
                                 muted = muted,
                                 controlsVisible = controlsVisible,
@@ -352,24 +354,25 @@ private fun ZoomableImage(url: String, onTap: () -> Unit, onZoomChanged: (Boolea
 private fun VideoPage(
     item: GalleryMedia,
     helper: ExoPlayerHelper,
+    requestHeaders: Map<String, String>,
     active: Boolean,
     muted: Boolean,
     controlsVisible: Boolean,
     onTap: () -> Unit,
 ) {
     val context = LocalContext.current
-    val requestProperties = remember(item.url) {
+    val requestProperties: Map<String, String> = remember(item.url, requestHeaders) {
         val host = item.url.toHttpUrlOrNull()?.host.orEmpty()
         if (host.endsWith("redgifs.com", ignoreCase = true)) {
             mapOf(
                 "Referer" to "https://www.redgifs.com/",
                 "Origin" to "https://www.redgifs.com",
-            )
+            ) + requestHeaders
         } else {
             emptyMap()
         }
     }
-    val player = remember(item.url) {
+    val player = remember(item.url, requestProperties) {
         ExoPlayer.Builder(context).setMediaSourceFactory(helper.defaultMediaSourceFactory).build().apply {
             val videoItem = helper.getMediaItem(item.url)
             if (item.sound != null) {
