@@ -534,7 +534,7 @@ private fun VideoPage(
     }
 
     val videoItem = remember(item.url) { helper.getMediaItem(item.url) }
-    val player = remember(item.url, requestProperties) {
+    val player = remember(item.url, item.sound, requestProperties) {
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(helper.defaultMediaSourceFactory)
             .build()
@@ -746,10 +746,17 @@ private fun VideoPage(
                 bufferedPosition = bufferedPosition,
                 muted = muted,
                 playbackSpeed = playbackSpeed,
-                isPlaying = isPlaying,
+                isPlaying = isPlaying || (userWantsPlayback && isBuffering),
                 onMute = onMute,
                 onOptions = onOptions,
-                onTogglePlayback = { userWantsPlayback = !userWantsPlayback },
+                onTogglePlayback = {
+                    if (player.playbackState == Player.STATE_ENDED) {
+                        player.seekToDefaultPosition()
+                        userWantsPlayback = true
+                    } else {
+                        userWantsPlayback = !userWantsPlayback
+                    }
+                },
                 onSkipBackward = { skip(-seekInterval * 1_000L) },
                 onSkipForward = { skip(seekInterval * 1_000L) },
                 scrubbing = scrubbing,
