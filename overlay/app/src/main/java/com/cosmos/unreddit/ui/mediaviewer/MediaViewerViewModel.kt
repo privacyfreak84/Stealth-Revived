@@ -128,7 +128,9 @@ class MediaViewerViewModel
                     }
             }
             MediaType.REDGIFS -> {
-                val id = LinkUtil.getGfycatId(link)
+                val id = LinkUtil.getGfycatId(link).trim('/')
+                    .takeIf { it.isNotBlank() }
+                    ?: throw IOException("Invalid RedGIFs link")
 
                 redgifsRepository.getRedgifsGif(id)
                     .onStart {
@@ -138,7 +140,10 @@ class MediaViewerViewModel
                         catchError(it)
                     }
                     .map {
-                        GalleryMedia.singleton(Type.VIDEO, it.gif.urls.hd)
+                        val videoUrl = it.gif.urls.hd.takeIf { url -> url.isNotBlank() }
+                            ?: it.gif.urls.sd.takeIf { url -> url.isNotBlank() }
+                            ?: throw IOException("RedGIFs returned no playable video URL")
+                        GalleryMedia.singleton(Type.VIDEO, videoUrl)
                     }
                     .collect {
                         setMedia(it)
