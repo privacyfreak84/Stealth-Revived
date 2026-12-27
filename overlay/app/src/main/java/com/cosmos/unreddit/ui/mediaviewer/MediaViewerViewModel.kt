@@ -128,7 +128,7 @@ class MediaViewerViewModel
                     }
             }
             MediaType.REDGIFS -> {
-                val id = LinkUtil.getGfycatId(link).trim('/')
+                val id = LinkUtil.getGfycatId(link).trim('/').lowercase()
                     .takeIf { it.isNotBlank() }
                     ?: throw IOException("Invalid RedGIFs link")
 
