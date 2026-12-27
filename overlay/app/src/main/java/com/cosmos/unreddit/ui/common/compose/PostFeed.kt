@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -98,16 +97,18 @@ fun PostFeed(
     preferences: ContentPreferences,
     viewModel: BaseViewModel,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState(),
+    listState: LazyListState? = null,
     contentPadding: PaddingValues = listPadding(),
     header: (LazyListScope.() -> Unit)? = null,
     nsfwFilter: NsfwFilter = NsfwFilter.ALL,
+    scrollKey: String,
 ) {
     var menuPost by remember { mutableStateOf<PostEntity?>(null) }
     val callbacks = rememberPostCallbacks(viewModel) { menuPost = it }
     val refreshState = rememberPullToRefreshState()
     val refreshing = posts.loadState.refresh is LoadState.Loading && posts.itemCount > 0
     val scope = rememberCoroutineScope()
+    val activeListState = listState ?: rememberPersistentLazyListState(scrollKey)
 
     PullToRefreshBox(
         isRefreshing = refreshing,
@@ -123,7 +124,7 @@ fun PostFeed(
         },
     ) {
         LazyColumn(
-            state = listState,
+            state = activeListState,
             contentPadding = contentPadding,
             // No spacedBy: posts hidden by the NSFW filter stay in the list as empty items
             // (so Paging keeps loading past them) and must not add gaps. Cards pad themselves.
@@ -174,7 +175,7 @@ fun PostFeed(
             }
         }
 
-        val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 4 } }
+        val showTop by remember { derivedStateOf { activeListState.firstVisibleItemIndex > 4 } }
         AnimatedVisibility(
             visible = showTop,
             enter = scaleIn(),
@@ -183,7 +184,7 @@ fun PostFeed(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = contentPadding.calculateBottomPadding()),
         ) {
-            MediumFloatingActionButton(onClick = { scope.launch { listState.animateScrollToItem(0) } }) {
+            MediumFloatingActionButton(onClick = { scope.launch { activeListState.animateScrollToItem(0) } }) {
                 Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.action_scroll_to_top))
             }
         }

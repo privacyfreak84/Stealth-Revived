@@ -56,6 +56,9 @@ class MediaViewerViewModel
         MutableStateFlow(Resource.Loading())
     val media: StateFlow<Resource<List<GalleryMedia>>> = _media
 
+    private val _mediaRequestHeaders = MutableStateFlow<Map<String, String>>(emptyMap())
+    val mediaRequestHeaders: StateFlow<Map<String, String>> = _mediaRequestHeaders
+
     private val _selectedPage: MutableStateFlow<Int> = MutableStateFlow(0)
     val selectedPage: StateFlow<Int> = _selectedPage
 
@@ -75,6 +78,7 @@ class MediaViewerViewModel
 
     fun loadMedia(link: String, mediaType: MediaType, forceUpdate: Boolean = false) {
         if (_media.value !is Resource.Success || forceUpdate) {
+            _mediaRequestHeaders.value = emptyMap()
             viewModelScope.launch {
                 val httpsLink = withContext(defaultDispatcher) { link.https }
                 // A bad or unexpected link must show an error, not take the app down.
@@ -128,7 +132,9 @@ class MediaViewerViewModel
                     }
             }
             MediaType.REDGIFS -> {
-                val id = LinkUtil.getGfycatId(link)
+                val id = LinkUtil.getGfycatId(link).trim('/').lowercase()
+                    .takeIf { it.isNotBlank() }
+                    ?: throw IOException("Invalid RedGIFs link")
 
                 redgifsRepository.getRedgifsGif(id)
                     .onStart {
@@ -137,8 +143,12 @@ class MediaViewerViewModel
                     .catch {
                         catchError(it)
                     }
-                    .map {
-                        GalleryMedia.singleton(Type.VIDEO, it.gif.urls.hd)
+                    .map { result ->
+                        _mediaRequestHeaders.value = mapOf("Authorization" to result.authorization)
+                        val videoUrl = result.item.gif.urls.hd.takeIf { url -> url.isNotBlank() }
+                            ?: result.item.gif.urls.sd.takeIf { url -> url.isNotBlank() }
+                            ?: throw IOException("RedGIFs returned no playable video URL")
+                        GalleryMedia.singleton(Type.VIDEO, videoUrl)
                     }
                     .collect {
                         setMedia(it)
